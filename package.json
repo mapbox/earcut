@@ -24,10 +24,10 @@
   "author": "Volodymyr Agafonkin",
   "license": "ISC",
   "devDependencies": {
-    "@rollup/plugin-terser": "^1.0.0",
-    "eslint": "^10.12.0",
-    "eslint-config-mourner": "^5.0.1",
-    "rollup": "^4.64.0",
+    "@rollup/plugin-terser": "^1.1.0",
+    "eslint": "^10.17.0",
+    "eslint-config-mourner": "^5.0.2",
+    "rollup": "^4.71.1",
     "typescript": "^7.0.2"
   },
   "repository": {
