@@ -888,17 +888,21 @@ function signedArea(data, start, end, dim) {
  * @example const {vertices, holes, dimensions} = flatten(geojson.coordinates);
  */
 export function flatten(data) {
-    const vertices = [];
     const holes = [];
     const dimensions = data[0][0].length;
-    let holeIndex = 0;
+    let pointCount = 0;
 
     for (const ring of data) {
+        if (pointCount && ring.length) holes.push(pointCount);
+        pointCount += ring.length;
+    }
+
+    const vertices = new Array(pointCount * dimensions);
+    let i = 0;
+    for (const ring of data) {
         for (const p of ring) {
-            for (let d = 0; d < dimensions; d++) vertices.push(p[d]);
+            for (let d = 0; d < dimensions; d++) vertices[i++] = p[d];
         }
-        if (holeIndex && ring.length) holes.push(holeIndex);
-        holeIndex += ring.length;
     }
     return {vertices, holes, dimensions};
 }

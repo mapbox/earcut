@@ -21,6 +21,16 @@ test('empty', () => {
     assert.deepEqual(earcut([]), []);
 });
 
+test('flatten counts hole offsets in points for 3D rings', () => {
+    const outer = [[0, 0, 1], [8, 0, 2], [0, 8, 3]];
+    const hole = [[1, 1, 4], [2, 1, 5], [1, 2, 6]];
+    assert.deepEqual(flatten([outer, [], hole]), {
+        vertices: [0, 0, 1, 8, 0, 2, 0, 8, 3, 1, 1, 4, 2, 1, 5, 1, 2, 6],
+        holes: [3],
+        dimensions: 3
+    });
+});
+
 test('flatten skips empty rings', () => {
     const outer = [[0, 0], [10, 0], [10, 10], [0, 10]], hole = [[2, 2], [4, 2], [3, 4]];
     assert.deepEqual(flatten([outer, hole, []]), flatten([outer, hole]));
