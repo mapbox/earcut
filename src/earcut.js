@@ -28,6 +28,9 @@ const splitStack = [];
 // handler to decide whether another clip pass is worth attempting before the costlier stages
 let filteredOut = false;
 
+// doubled areas of the rings (minus holes) and the triangles, summed up during triangulation for lastDeviation
+let ringsArea = 0, earsArea = 0;
+
 /**
  * Triangulate a polygon given as a flat array of vertex coordinates.
  *
@@ -42,6 +45,7 @@ export default function earcut(data, holeIndices, dim = 2) {
     const hasHoles = holeIndices && holeIndices.length;
     const outerLen = hasHoles ? holeIndices[0] * dim : data.length;
     if (steiners.size) steiners.clear();
+    ringsArea = earsArea = 0;
 
     let outerNode = linkedList(data, 0, outerLen, dim, true);
     /** @type {number[]} */
@@ -86,7 +90,10 @@ function linkedList(data, start, end, dim, clockwise) {
     /** @type {Node | null} */
     let last = null;
 
-    if (clockwise === (signedArea(data, start, end, dim) > 0)) {
+    const sum = signedArea(data, start, end, dim);
+    ringsArea += clockwise ? Math.abs(sum) : -Math.abs(sum); // only the outer ring is clockwise
+
+    if (clockwise === (sum > 0)) {
         for (let i = start; i < end; i += dim) last = insertNode(i / dim | 0, data[i], data[i + 1], last);
     } else {
         for (let i = end - dim; i >= start; i -= dim) last = insertNode(i / dim | 0, data[i], data[i + 1], last);
@@ -137,6 +144,7 @@ function earcutLinked(ear, triangles, minX, minY, invSize) {
     // a strictly convex ring has no vertex that could block an ear, so skip the point checks until a candidate fails;
     // without this, a big convex ring is cut as one fan of long triangles and each hashed check scans O(n) points
     let stop = ear, cured = false, convex = invSize ? isConvex(ear) : false;
+    let sum = 0; // summed up locally because writing a module-level double for each ear is slower
 
     // iterate through ears, slicing them one by one
     while (ear.prev !== ear.next) {
@@ -144,8 +152,10 @@ function earcutLinked(ear, triangles, minX, minY, invSize) {
         /** @type {Node} */
         const next = ear.next;
 
-        if (area(prev, ear, next) < 0 && (convex || (invSize ? isEarHashed(ear, minX, minY, invSize) : isEar(ear)))) {
+        const earArea = area(prev, ear, next);
+        if (earArea < 0 && (convex || (invSize ? isEarHashed(ear, minX, minY, invSize) : isEar(ear)))) {
             triangles.push(prev.i, ear.i, next.i); // cut off the triangle
+            sum -= earArea;
 
             removeNode(ear);
             ear = next;
@@ -177,6 +187,7 @@ function earcutLinked(ear, triangles, minX, minY, invSize) {
             break;
         }
     }
+    earsArea += sum;
 }
 
 // check whether every vertex of a ring is strictly convex
@@ -250,6 +261,7 @@ function cureLocalIntersections(start, triangles) {
         if (intersects(a, p, p.next, b, false) && locallyInside(a, b) && locallyInside(b, a)) {
 
             triangles.push(a.i, p.i, b.i);
+            earsArea += Math.abs(area(a, p, b));
 
             // remove two nodes involved
             removeNode(p);
@@ -870,11 +882,25 @@ export function deviation(data, holeIndices, dim, triangles) {
     return Math.abs((trianglesArea - polygonArea) / polygonArea);
 }
 
+/**
+ * Return the {@link deviation} of the last {@link earcut} call. It's almost free, since the areas are summed up
+ * during triangulation, but the next call overwrites it. Unlike `deviation`, it doesn't allow for roundoff if there
+ * are no triangles, and ignores holes if the outer ring collapses to a point or a line.
+ *
+ * @returns {number}
+ * @example const triangles = earcut(data, holes);
+ * if (lastDeviation() > 1e-10) repair(data, holes);
+ */
+export function lastDeviation() {
+    return earsArea === ringsArea ? 0 : Math.abs((earsArea - ringsArea) / ringsArea);
+}
+
 /** @param {ArrayLike<number>} data @param {number} start @param {number} end @param {number} dim @returns {number} */
 function signedArea(data, start, end, dim) {
+    const y0 = data[start + 1]; // measure y from the ring itself to avoid big roundoff far from the origin
     let sum = 0;
     for (let i = start, j = end - dim; i < end; i += dim) {
-        sum += (data[j] - data[i]) * (data[i + 1] + data[j + 1]);
+        sum += (data[j] - data[i]) * ((data[i + 1] - y0) + (data[j + 1] - y0));
         j = i;
     }
     return sum;

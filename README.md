@@ -63,7 +63,7 @@ conforming mesh, [remove T-junctions in a post-process](https://github.com/mapbo
 Install with NPM: `npm install earcut`, then import as a module:
 
 ```js
-import earcut, {flatten, deviation, refine} from 'earcut';
+import earcut, {flatten, deviation, lastDeviation, refine} from 'earcut';
 ```
 
 Or use as a module directly in the browser with [jsDelivr](https://www.jsdelivr.com/esm):
@@ -142,6 +142,18 @@ const d = deviation(vertices, holes, dimensions, triangles);
 
 Returns the relative difference between the total area of triangles and the area of the input polygon.
 `0` means the triangulation is fully correct.
+
+### `lastDeviation()`
+
+Returns the deviation of the last `earcut` call. Unlike `deviation`, it adds almost no overhead because the areas are
+summed up during triangulation, so you can use it to check every polygon, e.g. to find the ones that need repair:
+
+```js
+const triangles = earcut(vertices, holes);
+if (lastDeviation() > 1e-10) { /* self-intersecting or otherwise invalid */ }
+```
+
+Call it right after `earcut`, as the next call overwrites the result.
 
 ## Ports to other languages
 
