@@ -27,8 +27,8 @@
     "@rollup/plugin-terser": "^1.1.0",
     "eslint": "^10.17.0",
     "eslint-config-mourner": "^5.0.2",
-    "rollup": "^4.71.1",
-    "typescript": "^7.0.2"
+    "rollup": "^5.2.0",
+    "typescript": "^7.1.2"
   },
   "repository": {
     "type": "git",
